@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
-import { PanelsTopLeft, RotateCcw, Settings2, X } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { FileText, RotateCcw, SlidersHorizontal, Type, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { defaultEditor, defaultStyle, densities, type DocumentStyle, type EditorSettings } from '../workspace';
 
 interface SidebarProps {
@@ -25,7 +29,7 @@ function NumberField({ label, value, fallback, min, max, unit, onChange }: {
     <label className="field">
       <span>{label}</span>
       <span className="number-field">
-        <input
+        <Input
           type="number" min={min} max={max} step="any" value={draft} placeholder={String(fallback)}
           aria-invalid={invalid}
           onChange={(event) => { setDraft(event.target.value); setInvalid(false); }}
@@ -47,7 +51,8 @@ function NumberField({ label, value, fallback, min, max, unit, onChange }: {
 }
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return <label className="switch-row"><span>{label}</span><input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} /></label>;
+  const id = useId();
+  return <div className="switch-row"><label htmlFor={id}>{label}</label><Switch id={id} size="sm" checked={checked} onCheckedChange={onChange} /></div>;
 }
 
 export function Sidebar({ style, onStyle, editor, onEditor, onClose }: SidebarProps) {
@@ -61,26 +66,25 @@ export function Sidebar({ style, onStyle, editor, onEditor, onClose }: SidebarPr
   return (
     <aside className="pane inspector" id="customize" aria-label="Customization">
       <div className="pane-head">
-        <h2><Settings2 size={16} /> Customize</h2>
-        <button className="icon-button" title="Close customization" aria-label="Close customization" onClick={onClose}><X size={17} /></button>
+        <h2><SlidersHorizontal size={15} aria-hidden /> Customize</h2>
+        <Button variant="ghost" size="icon-xs" title="Close customization" aria-label="Close customization" onClick={onClose}><X aria-hidden /></Button>
       </div>
-      <div className="segmented inspector-tabs" role="group" aria-label="Customization category">
-        <button aria-pressed={tab === 'document'} onClick={() => setTab('document')}>Document</button>
-        <button aria-pressed={tab === 'editor'} onClick={() => setTab('editor')}>Editor</button>
-      </div>
-      <div className="inspector-body">
-        {tab === 'document' ? <>
+      <Tabs value={tab} onValueChange={(value) => { if (value === 'document' || value === 'editor') setTab(value); }} className="inspector-tabs flex-col">
+        <TabsList variant="line" className="h-9 w-full shrink-0 justify-start border-b px-2" aria-label="Customization category">
+          <TabsTrigger value="document" className="flex-none">Document</TabsTrigger>
+          <TabsTrigger value="editor" className="flex-none">Editor</TabsTrigger>
+        </TabsList>
+        <TabsContent value="document" className="inspector-body">
           <section>
-            <h3><PanelsTopLeft size={15} /> Page layout</h3>
-            <div className="preset-grid" role="group" aria-label="Layout preset">
-              {Object.entries(densities).map(([key, preset]) => <button
-                key={key} className="preset" aria-pressed={key === style.density}
-                onClick={() => {
-                  onStyle({ ...style, density: key as DocumentStyle['density'], font_size: null, margin_x: null, margin_y: null });
-                  setReset(reset + 1);
-                }}
-              ><strong>{preset.label}</strong><small>{preset.font} pt · {preset.x} cm</small></button>)}
-            </div>
+            <h3><FileText size={14} aria-hidden /> Page layout</h3>
+            <label className="field"><span>Density preset</span>
+              <select value={style.density} onChange={(event) => {
+                onStyle({ ...style, density: event.target.value as DocumentStyle['density'], font_size: null, margin_x: null, margin_y: null });
+                setReset(reset + 1);
+              }}>
+                {Object.entries(densities).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}
+              </select>
+            </label>
             <label className="field"><span>Paper size</span>
               <select value={style.paper} onChange={(event) => update('paper', event.target.value as DocumentStyle['paper'])}>
                 <option value="a4">A4</option><option value="a5">A5</option><option value="us-letter">US Letter</option><option value="us-legal">US Legal</option>
@@ -93,7 +97,7 @@ export function Sidebar({ style, onStyle, editor, onEditor, onClose }: SidebarPr
             <Toggle label="Two columns" checked={style.two_cols} onChange={(value) => update('two_cols', value)} />
           </section>
           <section key={`type-${reset}`}>
-            <h3>Typography &amp; structure</h3>
+            <h3><Type size={14} aria-hidden /> Typography &amp; structure</h3>
             <label className="field"><span>Typeface</span>
               <select value={style.latex_font ? 'latex' : 'default'} onChange={(event) => update('latex_font', event.target.value === 'latex')}>
                 <option value="default">Typst default</option><option value="latex">New Computer Modern</option>
@@ -105,7 +109,8 @@ export function Sidebar({ style, onStyle, editor, onEditor, onClose }: SidebarPr
             <Toggle label="Styled tables" checked={style.alt_table} onChange={(value) => update('alt_table', value)} />
             <Toggle label="Styled code blocks" checked={style.pretty_code} onChange={(value) => update('pretty_code', value)} />
           </section>
-        </> : <section>
+        </TabsContent>
+        <TabsContent value="editor" className="inspector-body"><section>
           <h3>Writing workspace</h3>
           <Toggle label="Live PDF preview" checked={editor.live} onChange={(live) => onEditor({ ...editor, live })} />
           <Toggle label="Wrap long lines" checked={editor.wrap} onChange={(wrap) => onEditor({ ...editor, wrap })} />
@@ -115,12 +120,12 @@ export function Sidebar({ style, onStyle, editor, onEditor, onClose }: SidebarPr
               {[12, 14, 16, 18, 20].map((size) => <option key={size} value={size}>{size} px</option>)}
             </select>
           </label>
-        </section>}
-      </div>
-      <div className="inspector-foot"><button className="button quiet compact" onClick={() => {
+        </section></TabsContent>
+      </Tabs>
+      <div className="inspector-foot"><Button variant="ghost" size="xs" onClick={() => {
         if (tab === 'document') { onStyle(defaultStyle); setReset(reset + 1); }
         else onEditor(defaultEditor);
-      }}><RotateCcw size={14} /> Reset {tab === 'document' ? 'document style' : 'editor settings'}</button></div>
+      }}><RotateCcw aria-hidden /> Reset {tab === 'document' ? 'document style' : 'editor settings'}</Button></div>
     </aside>
   );
 }

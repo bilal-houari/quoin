@@ -61,13 +61,13 @@ For detailed Docker usage (CLI, mounting files, etc.), see [DOCKER.md](DOCKER.md
 
 ## Building from Source
 
-Install [Rust](https://www.rust-lang.org/) and [Node.js 24](https://nodejs.org/) to build Quoin. Source builds and manually extracted releases use [Pandoc](https://pandoc.org/) and [Typst](https://typst.app/) on `PATH`; use the versions listed in Native Install for the tested configuration.
+Install [Rust](https://www.rust-lang.org/) and [Bun](https://bun.sh/) to build Quoin locally. Source builds and manually extracted releases use [Pandoc](https://pandoc.org/) and [Typst](https://typst.app/) on `PATH`; use the versions listed in Native Install for the tested configuration.
 
 1.  **Build the Web Interface**:
     ```bash
     cd web
-     npm ci
-    npm run build
+    bun install --frozen-lockfile
+    bun run build
     cd ..
     ```
 
@@ -76,6 +76,8 @@ Install [Rust](https://www.rust-lang.org/) and [Node.js 24](https://nodejs.org/)
     cargo build --release
     ```
     The binary will be at `target/release/quoin`.
+
+For development, `just dev` builds the frontend and starts the local Rust server. Run `just frontend` in a second terminal for hot reload at <http://localhost:5173>; it sends API requests to the Rust server at port 3232.
 
 ## Usage
 

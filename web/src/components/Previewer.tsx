@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, ChevronLeft, ChevronRight, FileText, Maximize, Minus, Plus } from 'lucide-react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface PreviewerProps {
   url: string | null;
   pending: boolean;
-  stale: boolean;
   live: boolean;
   error: string | null;
   onCompile: () => void;
@@ -43,7 +44,7 @@ function PdfPage({ document, page, zoom, available }: { document: PDFDocumentPro
   return <><div className="pdf-sheet" ref={host} />{error && <p role="alert">Could not draw this page. Use Open PDF to view it.</p>}</>;
 }
 
-export function Previewer({ url, pending, stale, live, error, onCompile }: PreviewerProps) {
+export function Previewer({ url, pending, live, error, onCompile }: PreviewerProps) {
   const stage = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<{ url: string; document: PDFDocumentProxy } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -80,7 +81,6 @@ export function Previewer({ url, pending, stale, live, error, onCompile }: Previ
 
   const document = pdf?.url === url ? pdf.document : null;
   const busy = pending || Boolean(url && !document && loadError !== url);
-  const status = error ? 'Compile failed' : busy ? 'Rendering…' : stale && url ? 'Draft changed' : url ? 'Up to date' : 'Not rendered';
 
   function changePage(next: number) {
     setPage(next);
@@ -90,20 +90,20 @@ export function Previewer({ url, pending, stale, live, error, onCompile }: Previ
   return (
     <section className="pane preview-pane" aria-label="PDF preview">
       <div className="pane-head">
-        <h2><FileText size={16} /> PDF preview</h2>
-        <span className="live-label"><span className={live ? 'live-dot on' : 'live-dot'} />{live ? 'Live' : 'Manual'}</span>
+        <h2><FileText size={15} aria-hidden /> PDF preview</h2>
+        <span className="live-label"><span className={live ? 'live-dot on' : 'live-dot'} aria-hidden />{live ? 'Live' : 'Manual'}</span>
       </div>
       <div className="preview-tools">
         <div className="preview-controls" role="group" aria-label="PDF page controls">
-          <button className="icon-button" title="Previous page" aria-label="Previous page" disabled={!document || page <= 1} onClick={() => changePage(page - 1)}><ChevronLeft size={17} /></button>
+          <Button variant="ghost" size="icon-xs" title="Previous page" aria-label="Previous page" disabled={!document || page <= 1} onClick={() => changePage(page - 1)}><ChevronLeft /></Button>
           <span className="page-count">{document ? `${page} / ${document.numPages}` : '— / —'}</span>
-          <button className="icon-button" title="Next page" aria-label="Next page" disabled={!document || page >= document.numPages} onClick={() => changePage(page + 1)}><ChevronRight size={17} /></button>
-          <span className="tool-divider" />
-          <button className="icon-button" title="Zoom out" aria-label="Zoom out" disabled={!document || (zoom ?? 1) <= 0.5} onClick={() => setZoom(Math.max(0.5, (zoom ?? 1) - 0.25))}><Minus size={16} /></button>
-          <button className="button quiet compact fit-button" title="Fit width" aria-label="Fit width" onClick={() => setZoom(null)} disabled={!document}><Maximize size={13} /> <span>{zoom === null ? 'Fit' : `${Math.round(zoom * 100)}%`}</span></button>
-          <button className="icon-button" title="Zoom in" aria-label="Zoom in" disabled={!document || (zoom ?? 1) >= 2.5} onClick={() => setZoom(Math.min(2.5, (zoom ?? 1) + 0.25))}><Plus size={16} /></button>
+          <Button variant="ghost" size="icon-xs" title="Next page" aria-label="Next page" disabled={!document || page >= document.numPages} onClick={() => changePage(page + 1)}><ChevronRight /></Button>
+          <span className="tool-divider" aria-hidden />
+          <Button variant="ghost" size="icon-xs" title="Zoom out" aria-label="Zoom out" disabled={!document || (zoom ?? 1) <= 0.5} onClick={() => setZoom(Math.max(0.5, (zoom ?? 1) - 0.25))}><Minus /></Button>
+          <Button variant="ghost" size="xs" className="fit-button" title="Fit width" aria-label="Fit width" onClick={() => setZoom(null)} disabled={!document}><Maximize /><span>{zoom === null ? 'Fit width' : `${Math.round(zoom * 100)}%`}</span></Button>
+          <Button variant="ghost" size="icon-xs" title="Zoom in" aria-label="Zoom in" disabled={!document || (zoom ?? 1) >= 2.5} onClick={() => setZoom(Math.min(2.5, (zoom ?? 1) + 0.25))}><Plus /></Button>
         </div>
-        {url && <a className="button quiet compact open-pdf" href={url} target="_blank" rel="noreferrer" title="Open PDF in a new tab" aria-label="Open PDF in a new tab"><span>Open PDF</span><ArrowUpRight size={15} /></a>}
+        {url && <a className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'open-pdf')} href={url} target="_blank" rel="noreferrer" title="Open PDF in a new tab" aria-label="Open PDF in a new tab"><span>Open PDF</span><ArrowUpRight /></a>}
       </div>
       {error && <div className="preview-error" role="alert"><AlertTriangle size={16} /><div><strong>Could not compile the draft</strong><pre>{error}</pre></div></div>}
       <div className="preview-stage" ref={stage} aria-busy={busy}>
@@ -112,14 +112,10 @@ export function Previewer({ url, pending, stale, live, error, onCompile }: Previ
             <span className="empty-icon"><FileText size={30} strokeWidth={1.4} /></span>
             <h3>{url && loadError === url ? 'Preview unavailable' : busy ? 'Rendering your PDF' : 'No PDF preview yet'}</h3>
             <p>{url && loadError === url ? 'Open the PDF to view it in your browser.' : 'Your typeset document will appear here.'}</p>
-            {!busy && !url && <button className="button" onClick={onCompile}>Compile draft</button>}
+            {!busy && !url && <Button variant="outline" size="sm" onClick={onCompile}>Compile draft</Button>}
           </div>
         )}
       </div>
-      <footer className="pane-foot" role="status">
-        <span className={`render-status ${error ? 'failed' : url && !busy && !stale ? 'fresh' : ''}`}><span />{status}</span>
-        <span>{url && stale ? 'Showing last render' : 'Pandoc → Typst'}</span>
-      </footer>
     </section>
   );
 }

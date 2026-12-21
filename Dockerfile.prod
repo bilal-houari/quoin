@@ -5,12 +5,12 @@ FROM pandoc/minimal:latest AS pandoc-base
 FROM ghcr.io/typst/typst:latest AS typst-base
 
 # --- Stage 3: Build Frontend ---
-FROM node:24-slim AS frontend-builder
+FROM oven/bun:1.5.0-slim AS frontend-builder
 WORKDIR /app/web
-COPY web/package.json web/package-lock.json ./
-RUN npm install
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
 COPY web/ ./
-RUN npm run build
+RUN bun run build
 
 # --- Stage 4: Build Backend (using rustup) ---
 FROM debian:bookworm-slim AS backend-builder

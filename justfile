@@ -1,21 +1,27 @@
 # Quoin Development Justfile
 
-uid := `id -u`
-gid := `id -g`
+default: build
 
-# Build the web interface using Docker
-build-web:
-    docker build -t quoin-web-builder -f Dockerfile.web .
-    docker run --rm -v {{invocation_directory()}}:/app -e USER_ID={{uid}} -e GROUP_ID={{gid}} quoin-web-builder
+[working-directory: 'web']
+install-web:
+    bun install --frozen-lockfile
+
+[working-directory: 'web']
+build-web: install-web
+    bun run build
+
+# Start the hot-reloading frontend; run `just dev` for the local API.
+[working-directory: 'web']
+frontend: install-web
+    bun run dev
 
 # Run the backend (builds if necessary)
-# Assumes web/dist already exists from build-web
 run:
-    cargo run -- server --port 3232 --allow-external
+    cargo run -- server --port 3232
 
 # Run the backend with watch mode (auto-reloads on Rust OR Frontend changes)
 watch:
-    cargo watch -w src -w web/dist -x 'run -- server --port 3232 --allow-external'
+    cargo watch -w src -w web/dist -x 'run -- server --port 3232'
 
 # Build everything (convenience)
 build: build-web
@@ -23,7 +29,7 @@ build: build-web
 
 # Build the production Docker image
 docker-image port="3232":
-    docker build -t quoin --build-arg PORT={{port}} .
+    docker build -f Dockerfile.prod -t quoin --build-arg PORT={{port}} .
 
 # Run the production image as a server (ephemeral, local-only by default)
 docker-run:
