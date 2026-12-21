@@ -1,8 +1,10 @@
 ## Document Studio
 
-- Edit Markdown with syntax highlighting, formatting controls, find and replace, and a document outline.
-- Open local Markdown files and export PDF, Markdown, or Typst source.
-- Customize paper size, margins, type size, and document structure. Switch between live and manual preview, and navigate or zoom rendered PDF pages.
+- Edit Markdown in a resizable workspace with GFM and YAML highlighting, formatting shortcuts, optional spell check, find and replace, and a document outline.
+- Open local Markdown files and export Markdown, Typst source, or a PDF rendered from the current draft on demand.
+- Customize paper size, margins, typography, and document structure. In the live or manual PDF preview, drag to pan, jump to a page by number, or zoom with presets and Ctrl/⌘ + scroll.
+
+The frontend now builds with Bun and Vite 8. For local development, run `just dev`, with `just frontend` available for hot reload.
 
 ## Native installation
 

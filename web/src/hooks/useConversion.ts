@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DocumentStyle } from '../workspace';
 import { downloadBlob } from '../workspace';
 
-async function render(markdown: string, style: DocumentStyle, format: 'pdf' | 'typ', signal?: AbortSignal) {
+type RenderFormat = 'pdf' | 'typ';
+
+async function render(markdown: string, style: DocumentStyle, format: RenderFormat, signal?: AbortSignal) {
   const response = await fetch(format === 'pdf' ? '/api/convert' : '/api/convert/typ', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -14,13 +16,13 @@ async function render(markdown: string, style: DocumentStyle, format: 'pdf' | 't
 }
 
 export function useConversion(markdown: string, style: DocumentStyle, live: boolean) {
-  const [preview, setPreview] = useState<{ url: string; source: string } | null>(null);
+  const [preview, setPreview] = useState<{ blob: Blob; url: string; source: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<RenderFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const active = useRef<AbortController | null>(null);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   const source = JSON.stringify({ markdown, style });
 
   const convert = useCallback(async () => {
@@ -32,7 +34,7 @@ export function useConversion(markdown: string, style: DocumentStyle, live: bool
     setError(null);
     try {
       const blob = await render(markdown, style, 'pdf', request.signal);
-      if (!request.signal.aborted) setPreview({ url: URL.createObjectURL(blob), source });
+      if (!request.signal.aborted) setPreview({ blob, url: URL.createObjectURL(blob), source });
     } catch (failure) {
       if (!request.signal.aborted) setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -60,20 +62,26 @@ export function useConversion(markdown: string, style: DocumentStyle, live: bool
     return () => { if (preview) URL.revokeObjectURL(preview.url); };
   }, [preview]);
 
-  async function downloadTyp(filename: string) {
-    setExporting(true);
+  async function download(format: RenderFormat, filename: string) {
+    if (exporting) return;
     setExportError(null);
     try {
-      downloadBlob(await render(markdown, style, 'typ'), `${filename}.typ`);
+      if (format === 'pdf' && preview?.source === source) {
+        downloadBlob(preview.blob, `${filename}.pdf`);
+        return;
+      }
+      setExporting(format);
+      downloadBlob(await render(markdown, style, format), `${filename}.${format}`);
     } catch (failure) {
-      setExportError(failure instanceof Error ? failure.message : String(failure));
+      const message = failure instanceof Error ? failure.message : String(failure);
+      setExportError(`${format === 'pdf' ? 'PDF' : 'Typst'} export failed: ${message}`);
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   }
 
   return {
-    preview, pending, error, exporting, exportError, downloadTyp,
+    preview, pending, error, exporting, exportError, download,
     stale: preview?.source !== source,
     refresh: convert,
   };

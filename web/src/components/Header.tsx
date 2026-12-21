@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, Download, FileCode, FileText, FolderOpen, Moon, PanelLeft, PanelRight, Play, RefreshCw, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface HeaderProps {
   title: string;
@@ -15,8 +15,7 @@ interface HeaderProps {
   onSettings: () => void;
   pending: boolean;
   onCompile: () => void;
-  canDownload: boolean;
-  exporting: boolean;
+  exporting: 'pdf' | 'typ' | null;
   onDownload: (format: 'pdf' | 'typ' | 'md') => void;
 }
 
@@ -51,13 +50,22 @@ export function Header(props: HeaderProps) {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>
-            <Download aria-hidden /> Export <ChevronDown className="size-3 text-muted-foreground" aria-hidden />
+            {props.exporting ? <RefreshCw className="spin" aria-hidden /> : <Download aria-hidden />}
+            Export <ChevronDown className="size-3 text-muted-foreground" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem disabled={!props.canDownload} onClick={() => props.onDownload('pdf')}><FileText aria-hidden />PDF document<span className="ml-auto text-xs text-muted-foreground">.pdf</span></DropdownMenuItem>
-            <DropdownMenuItem onClick={() => props.onDownload('md')}><FileText aria-hidden />Markdown<span className="ml-auto text-xs text-muted-foreground">.md</span></DropdownMenuItem>
-            <DropdownMenuItem disabled={props.exporting} onClick={() => props.onDownload('typ')}><FileCode aria-hidden />Typst source<span className="ml-auto text-xs text-muted-foreground">.typ</span></DropdownMenuItem>
-            {!props.canDownload && <p className="px-2 py-1.5 text-xs text-muted-foreground">Compile the current draft to export PDF.</p>}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Export as</DropdownMenuLabel>
+              <DropdownMenuItem disabled={props.exporting !== null} onClick={() => props.onDownload('pdf')}>
+                <FileText aria-hidden /> PDF document <DropdownMenuShortcut>.pdf</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => props.onDownload('md')}>
+                <FileText aria-hidden /> Markdown <DropdownMenuShortcut>.md</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={props.exporting !== null} onClick={() => props.onDownload('typ')}>
+                <FileCode aria-hidden /> Typst source <DropdownMenuShortcut>.typ</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button size="sm" onClick={props.onCompile} title="Compile PDF (Ctrl or ⌘ + Enter)" aria-label="Compile PDF" aria-busy={props.pending}>

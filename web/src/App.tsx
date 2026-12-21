@@ -92,13 +92,8 @@ export default function App() {
     const name = title.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/, '') || 'document';
     if (format === 'md') {
       downloadBlob(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }), `${name}.md`);
-    } else if (format === 'typ') {
-      void conversion.downloadTyp(name);
-    } else if (conversion.preview && !conversion.stale) {
-      const link = document.createElement('a');
-      link.href = conversion.preview.url;
-      link.download = `${name}.pdf`;
-      link.click();
+    } else {
+      void conversion.download(format, name);
     }
   }
 
@@ -136,9 +131,9 @@ export default function App() {
             if (window.matchMedia(mobile).matches) { setPanel('preview'); closePanels(); }
             void compile();
           }} onDownload={handleDownload}
-          canDownload={Boolean(conversion.preview && !conversion.stale)} exporting={conversion.exporting}
+          exporting={conversion.exporting}
         />
-        {(importError || conversion.exportError) && <div className="app-error" role="alert">{importError ?? `Typst export failed: ${conversion.exportError}`}</div>}
+        {(importError || conversion.exportError) && <div className="app-error" role="alert">{importError ?? conversion.exportError}</div>}
         <div className="mobile-tabs" role="group" aria-label="Workspace view">
           <Button size="sm" variant={panel === 'editor' ? 'secondary' : 'ghost'} aria-pressed={panel === 'editor'} onClick={() => { setPanel('editor'); closePanels(); }}><FileCode /> Editor</Button>
           <Button size="sm" variant={panel === 'preview' ? 'secondary' : 'ghost'} aria-pressed={panel === 'preview'} onClick={() => { setPanel('preview'); closePanels(); }}><FileText /> Preview</Button>
@@ -189,7 +184,9 @@ export default function App() {
             {saved ? <CircleCheck className="text-success" aria-hidden /> : <CircleAlert className="text-destructive" aria-hidden />}
             {saved ? 'Saved in this browser' : 'Browser storage unavailable'}
           </span>
-          <span className="render-status" role="status"><span className={`live-dot ${conversion.error ? 'failed' : conversion.preview && !conversion.stale ? 'on' : ''}`} aria-hidden />{renderLabel}</span>
+          <span className="render-status" role="status"><span className={`live-dot ${conversion.error ? 'failed' : conversion.preview && !conversion.stale ? 'on' : ''}`} aria-hidden />
+            {conversion.exporting ? `Exporting ${conversion.exporting === 'pdf' ? 'PDF' : 'Typst'}…` : renderLabel}
+          </span>
           <span className="doc-metrics">{metrics.words.toLocaleString()} words<span aria-hidden> · </span>{metrics.lines.toLocaleString()} lines</span>
         </footer>
       </div>
