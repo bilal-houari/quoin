@@ -7,12 +7,47 @@ Quoin is a document engine that turns Markdown files into professional PDFs. It 
 *   **Pandoc & Typst Wrapper**: Combines the document conversion of Pandoc with the modern layout engine of Typst.
 *   **Layout Presets**: Quick options for document density (ultra-dense, dense, standard, or comfort).
 *   **Styling**: Support for LaTeX-style fonts (New Computer Modern), section numbering, two-column layouts, etc.
-*   **Live Preview**: A built-in web server to edit Markdown and see PDF changes in real-time.
+*   **Document Studio**: Write with syntax highlighting, a formatting toolbar, search and replace, and a navigable outline. Open local Markdown files and preview PDFs with page and zoom controls.
+*   **Customization**: Adjust paper size, margins, type size, and document structure. Choose light or dark mode, text size, line wrapping, and live or manual compilation.
 *   **Flexible**: Export directly to PDF or get the intermediate Typst source code.
 
-## Screenshots
+## Native Install
 
-<img width="1920" height="1033" alt="image of the web interface of the app" src="https://github.com/user-attachments/assets/0ee78491-4e97-43fc-99a3-05c49bfc5f86" />
+Download the installer from a [Quoin release](https://github.com/bilal-houari/quoin/releases) that includes `install.sh`, `install.ps1`, and `SHA256SUMS`.
+
+**Linux (x86-64, glibc 2.35+) and macOS (Intel and Apple Silicon):**
+
+```sh
+sh install.sh
+```
+
+**Windows (x64):**
+
+```powershell
+.\install.ps1
+```
+
+The installer sets up Quoin per user alongside private copies of **Pandoc 3.8.3** and **Typst 0.14.2**. It verifies the downloads and does not need Python, Rust, Node.js, or system-wide copies of either engine. It never modifies your `PATH`. If `quoin` is not already on your `PATH`, use the full path reported by the installer: `~/.local/bin/quoin` on Linux and macOS or `%LOCALAPPDATA%\Quoin\bin\quoin.exe` on Windows.
+
+Run `quoin server` and open <http://127.0.0.1:3232>. The editor saves its current draft and settings in that browser. Export Markdown to keep a separate copy of your source.
+
+To update, stop the editor server and rerun the current release's installer in the same location. Use `--bin-dir DIR` (`-BinDir DIR` on Windows) for a custom location, or `--archive FILE` (`-Archive FILE`) to install a local Quoin release archive. A local archive still downloads the pinned rendering engines.
+
+### Uninstall
+
+Stop the server, then use the same installer script to review and remove the managed installation. Use the same `--bin-dir` or `-BinDir` if you changed it at install time.
+
+```sh
+sh install.sh --uninstall --dry-run
+sh install.sh --uninstall
+```
+
+```powershell
+.\install.ps1 -Uninstall -DryRun
+.\install.ps1 -Uninstall
+```
+
+Uninstall removes Quoin and its private tools. Your Markdown files, exports, browser draft, and system copies of Pandoc and Typst remain. Use `--yes` or `-Yes` for unattended removal.
 
 ## Quick Start (Docker)
 
@@ -24,21 +59,14 @@ docker run -it --init --rm -p 3232:3232 ghcr.io/bilal-houari/quoin:latest server
 
 For detailed Docker usage (CLI, mounting files, etc.), see [DOCKER.md](DOCKER.md).
 
-## Prerequisites
-
-You will need the following installed:
-
-*   [Pandoc](https://pandoc.org/)
-*   [Typst](https://typst.app/)
-*   [Rust](https://www.rust-lang.org/) (to build the CLI)
-*   [Node.js](https://nodejs.org/) (to build the web interface)
-
 ## Building from Source
+
+Install [Rust](https://www.rust-lang.org/) and [Node.js 24](https://nodejs.org/) to build Quoin. Source builds and manually extracted releases use [Pandoc](https://pandoc.org/) and [Typst](https://typst.app/) on `PATH`; use the versions listed in Native Install for the tested configuration.
 
 1.  **Build the Web Interface**:
     ```bash
     cd web
-    npm install
+     npm ci
     npm run build
     cd ..
     ```
@@ -68,7 +96,7 @@ quoin convert input.md --typ
 ```
 
 ### Web Interface
-To start the live preview server (defaulting to port 3000):
+To start the live preview server (defaulting to port 3232):
 ```bash
 quoin server
 ```

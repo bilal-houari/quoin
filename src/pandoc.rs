@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::io::{self, Read, Write};
 use anyhow::{Result, anyhow};
@@ -7,16 +8,38 @@ use tracing::{info, debug, error};
 
 pub struct PandocWrapper;
 
+// Native installers use these private tools. Source builds and manually
+// extracted binaries continue to use the tools on PATH.
+fn tools() -> Result<Option<(PathBuf, PathBuf)>> {
+    let exe = std::env::current_exe()?;
+    let directory = exe.with_file_name(".quoin-runtime");
+    if !directory.try_exists()? {
+        return Ok(None);
+    }
+
+    // Keep these versions in sync with scripts/install.sh and scripts/install.ps1.
+    let suffix = std::env::consts::EXE_SUFFIX;
+    let pandoc = directory.join("pandoc-3.8.3").join(format!("pandoc{suffix}"));
+    let typst = directory.join("typst-0.14.2").join(format!("typst{suffix}"));
+    if !pandoc.is_file() || !typst.is_file() {
+        return Err(anyhow!("Quoin's private Pandoc or Typst is missing. Rerun the Quoin installer to repair it."));
+    }
+    Ok(Some((pandoc, typst)))
+}
+
 impl PandocWrapper {
     pub fn convert(profile: &Profile, input: &str, output: &str, is_typst: bool) -> Result<()> {
         info!("Starting conversion: {} -> {}", input, output);
 
-        // Enforce pandoc existence
-        if which("pandoc").is_err() {
-            return Err(anyhow!("Pandoc not found in system PATH. Please install Pandoc."));
-        }
-
-        let mut cmd = Command::new("pandoc");
+        let (pandoc, typst) = match tools()? {
+            Some(paths) => paths,
+            None => (
+                which("pandoc").map_err(|_| anyhow!("Pandoc not found in system PATH. Install Pandoc or use the native Quoin installer."))?,
+                PathBuf::from("typst"),
+            ),
+        };
+        let mut cmd = Command::new(pandoc);
+        cmd.stderr(Stdio::piped());
 
         // Set input format to GFM
         cmd.arg("-f").arg("gfm");
@@ -46,7 +69,7 @@ impl PandocWrapper {
             cmd.arg("-t").arg("typst");
             cmd.arg("--standalone");
         } else {
-            cmd.arg("--pdf-engine=typst");
+            cmd.arg("--pdf-engine").arg(typst);
         }
 
         // Create temporary metadata YAML file
@@ -91,18 +114,25 @@ impl PandocWrapper {
             e
         })?;
 
-        // If stdin is used, pipe current stdin to child
+        // Drain stderr while passing stdin so Pandoc can report errors on large inputs.
+        let mut stderr = child.stderr.take().expect("Pandoc stderr was piped");
+        let diagnostics = std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            stderr.read_to_end(&mut bytes)?;
+            Ok::<_, io::Error>(bytes)
+        });
+        let mut input_result = Ok(());
         if input == "-" {
             let mut stdin = child.stdin.take().ok_or_else(|| anyhow!("Failed to open stdin"))?;
             let mut buffer = Vec::new();
-            io::stdin().read_to_end(&mut buffer)?;
-            stdin.write_all(&buffer)?;
+            input_result = io::stdin().read_to_end(&mut buffer).and_then(|_| stdin.write_all(&buffer));
         }
 
         let status = child.wait().map_err(|e| {
             error!("Pandoc process wait failed: {}", e);
             e
         })?;
+        let diagnostics = diagnostics.join().map_err(|_| anyhow!("Could not read Pandoc diagnostics"))??;
         
         // Cleanup temporary files
         debug!("Cleaning up temporary files...");
@@ -114,8 +144,11 @@ impl PandocWrapper {
         }
 
         if !status.success() {
-            return Err(anyhow!("Pandoc execution failed with status: {}", status));
+            let diagnostics = String::from_utf8_lossy(&diagnostics);
+            return Err(anyhow!("Pandoc failed ({status}).\n{}", diagnostics.trim()));
         }
+        input_result?;
+        let _ = io::stderr().write_all(&diagnostics);
 
         // If output was stdout, stream the temp file and then delete it
         if output == "-" {

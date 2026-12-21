@@ -1,94 +1,80 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { DocumentStyle } from '../workspace';
+import { downloadBlob } from '../workspace';
 
-/**
- * Configuration for the document conversion.
- */
-export interface Config {
-  density: string;
-  two_cols: boolean;
-  latex_font: boolean;
-  alt_table: boolean;
-  pretty_code: boolean;
-  section_numbering: boolean;
-  outline: boolean;
+async function render(markdown: string, style: DocumentStyle, format: 'pdf' | 'typ', signal?: AbortSignal) {
+  const response = await fetch(format === 'pdf' ? '/api/convert' : '/api/convert/typ', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ markdown, ...style }),
+    signal,
+  });
+  if (!response.ok) throw new Error(await response.text() || `Conversion failed (${response.status}).`);
+  return response.blob();
 }
 
-/**
- * Hook to manage document conversion state and API interactions.
- * 
- * @param markdown - The raw markdown content to convert.
- * @param config - The layout and style configuration.
- * @param liveMode - Whether to trigger automatic conversion on changes.
- */
-export function useConversion(markdown: string, config: Config, liveMode: boolean) {
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+export function useConversion(markdown: string, style: DocumentStyle, live: boolean) {
+  const [preview, setPreview] = useState<{ url: string; source: string } | null>(null);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const active = useRef<AbortController | null>(null);
+  const timer = useRef<number>();
+  const source = JSON.stringify({ markdown, style });
 
   const convert = useCallback(async () => {
-    setIsLoading(true);
+    window.clearTimeout(timer.current);
+    if (active.current) return;
+    const request = new AbortController();
+    active.current = request;
+    setPending(true);
     setError(null);
     try {
-      const response = await fetch('/api/convert', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ markdown, ...config }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Conversion failed: ${await response.text()}`);
-      }
-
-      const blob = await response.blob();
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-      const url = URL.createObjectURL(blob);
-      setPdfUrl(url);
-      return url;
-    } catch (err: any) {
-      setError(err.message);
-      return null;
+      const blob = await render(markdown, style, 'pdf', request.signal);
+      if (!request.signal.aborted) setPreview({ url: URL.createObjectURL(blob), source });
+    } catch (failure) {
+      if (!request.signal.aborted) setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
-      setIsLoading(false);
-    }
-  }, [markdown, config, pdfUrl]);
-
-  const downloadTyp = useCallback(async (title?: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await fetch('/api/convert/typ', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ markdown, ...config }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Typst export failed: ${await response.text()}`);
+      if (!request.signal.aborted) {
+        active.current = null;
+        setPending(false);
       }
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${title || 'document'}.typ`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
     }
-  }, [markdown, config]);
+  }, [markdown, style, source]);
 
   useEffect(() => {
-    if (!liveMode) return;
-    const timer = setTimeout(() => {
-      convert();
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [markdown, config, liveMode]);
+    if (live) timer.current = window.setTimeout(() => { void convert(); }, 650);
+    return () => window.clearTimeout(timer.current);
+  }, [convert, live]);
 
-  return { pdfUrl, isLoading, error, convert, downloadTyp };
+  useEffect(() => {
+    active.current?.abort();
+    active.current = null;
+    setPending(false);
+    setError(null);
+    return () => active.current?.abort();
+  }, [source]);
+
+  useEffect(() => {
+    return () => { if (preview) URL.revokeObjectURL(preview.url); };
+  }, [preview]);
+
+  async function downloadTyp(filename: string) {
+    setExporting(true);
+    setExportError(null);
+    try {
+      downloadBlob(await render(markdown, style, 'typ'), `${filename}.typ`);
+    } catch (failure) {
+      setExportError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return {
+    preview, pending, error, exporting, exportError, downloadTyp,
+    stale: preview?.source !== source,
+    refresh: convert,
+  };
 }

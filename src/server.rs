@@ -6,7 +6,7 @@ use axum::{
     Router,
 };
 use rust_embed::RustEmbed;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::net::SocketAddr;
 use tempfile::Builder;
 use tower_http::cors::CorsLayer;
@@ -29,11 +29,30 @@ pub struct ConvertRequest {
     pub pretty_code: Option<bool>,
     pub section_numbering: Option<bool>,
     pub outline: Option<bool>,
+    pub paper: Option<Paper>,
+    pub font_size: Option<f64>,
+    pub margin_x: Option<f64>,
+    pub margin_y: Option<f64>,
 }
 
-#[derive(Serialize)]
-pub struct ConvertResponse {
-    pub pdf_base64: String,
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Paper {
+    A4,
+    A5,
+    UsLetter,
+    UsLegal,
+}
+
+impl Paper {
+    fn typst_name(self) -> &'static str {
+        match self {
+            Self::A4 => "a4",
+            Self::A5 => "a5",
+            Self::UsLetter => "us-letter",
+            Self::UsLegal => "us-legal",
+        }
+    }
 }
 
 pub async fn start_server(port: u16, api_only: bool, allow_external: bool) -> anyhow::Result<()> {
@@ -78,11 +97,41 @@ async fn handle_convert_typ(payload: Json<ConvertRequest>) -> Result<impl IntoRe
 }
 
 async fn handle_convert(Json(payload): Json<ConvertRequest>, is_pdf: bool) -> Result<impl IntoResponse, (StatusCode, String)> {
+    let bytes = tokio::task::spawn_blocking(move || convert_document(payload, is_pdf))
+        .await
+        .map_err(|err| {
+            error!("Conversion task failed: {err}");
+            (StatusCode::INTERNAL_SERVER_ERROR, "Conversion task failed".to_owned())
+        })??;
+
+    let content_type = if is_pdf { "application/pdf" } else { "text/plain" };
+    Ok(([(header::CONTENT_TYPE, content_type)], bytes))
+}
+
+fn convert_document(payload: ConvertRequest, is_pdf: bool) -> Result<Vec<u8>, (StatusCode, String)> {
     let mut profile = Profile::new();
     profile.set_global_defaults();
     
     if let Some(density) = payload.density {
         profile.set_density(&density);
+    }
+    if let Some(paper) = payload.paper {
+        profile.metadata.papersize = paper.typst_name().to_owned();
+    }
+    for (name, value, range, unit) in [
+        ("fontsize", payload.font_size, 6.0..=32.0, "pt"),
+        ("margin.x", payload.margin_x, 0.0..=5.0, "cm"),
+        ("margin.y", payload.margin_y, 0.0..=8.0, "cm"),
+    ] {
+        if let Some(value) = value {
+            if !range.contains(&value) {
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    format!("{name} must be between {} and {} {unit}.", range.start(), range.end()),
+                ));
+            }
+            profile.override_variable(name, &format!("{value}{unit}"));
+        }
     }
     if let Some(true) = payload.two_cols {
         profile.set_two_cols(true);
@@ -121,23 +170,22 @@ async fn handle_convert(Json(payload): Json<ConvertRequest>, is_pdf: bool) -> Re
         })?;
 
     debug!("Running pandoc conversion to {:?}", output_path);
-    if let Err(e) = PandocWrapper::convert(&profile, input_path.to_str().unwrap(), output_path.to_str().unwrap(), !is_pdf) {
+    let as_str = |path: &std::path::Path| {
+        path.to_str().map(str::to_owned).ok_or((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The temporary directory path must be valid UTF-8.".to_owned(),
+        ))
+    };
+    if let Err(e) = PandocWrapper::convert(&profile, &as_str(&input_path)?, &as_str(&output_path)?, !is_pdf) {
         error!("Conversion failed: {}", e);
         return Err((StatusCode::INTERNAL_SERVER_ERROR, e.to_string()));
     }
 
-    let bytes = std::fs::read(&output_path)
+    std::fs::read(&output_path)
         .map_err(|e| {
             error!("Failed to read output file: {}", e);
             (StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
-        })?;
-
-    let content_type = if is_pdf { "application/pdf" } else { "text/plain" };
-
-    Ok(Response::builder()
-        .header(header::CONTENT_TYPE, content_type)
-        .body(axum::body::Body::from(bytes))
-        .unwrap())
+        })
 }
 
 async fn static_handler(uri: Uri) -> impl IntoResponse {

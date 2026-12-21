@@ -1,37 +1,11 @@
-# Release Documentation
+## Document Studio
 
-This release provides pre-compiled binaries for Linux, macOS (Intel and Apple Silicon), and Windows. Please review the system requirements and installation instructions below to ensure proper functionality.
+- Edit Markdown with syntax highlighting, formatting controls, find and replace, and a document outline.
+- Open local Markdown files and export PDF, Markdown, or Typst source.
+- Customize paper size, margins, type size, and document structure. Switch between live and manual preview, and navigate or zoom rendered PDF pages.
 
-## System Requirements
+## Native installation
 
-The application depends on two external components that must be installed and available in the system PATH:
+Download `install.sh` (Linux or macOS) or `install.ps1` (Windows) from this release. Run `sh install.sh` or `.\install.ps1`. The installer sets up private copies of Pandoc 3.8.3 and Typst 0.14.2 alongside Quoin without changing system packages or `PATH`. The binary assets and checksums are published separately.
 
-1. **Typst**: The latest stable version is recommended.
-2. **Pandoc**: Version 3.0 or higher is required, the latest stable version is recommended.
-
-## Installation Instructions
-
-### macOS and Linux
-The recommended method for installation on macOS and Linux is via Homebrew. Execute the following command in your terminal:
-
-```bash
-brew install typst pandoc
-```
-
-### Windows
-For Windows environments, the following installation methods are recommended:
-
-*   **Pandoc**: Download and execute the official MSI installer from the [Pandoc installation page](https://pandoc.org/installing.html). Ensure the version is 3.0 or higher.
-*   **Typst**: Install via the Windows Package Manager (winget) by executing the following command in PowerShell:
-
-```powershell
-winget install --id Typst.Typst
-```
-
-## Post-Installation
-After installing the required dependencies, it may be necessary to restart your terminal session or log out and back in to ensure the system PATH is updated. You can verify the installations by running the following commands:
-
-```bash
-typst --version
-pandoc --version
-```
+Start Quoin with `quoin server` and open <http://127.0.0.1:3232>. Stop the server and rerun the installer to update. To review what an uninstall removes, run `sh install.sh --uninstall --dry-run` or `.\install.ps1 -Uninstall -DryRun`. Uninstall preserves documents, exports, and browser drafts.

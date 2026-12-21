@@ -1,101 +1,62 @@
-import { FileText, Play, Download, Moon, Sun, Settings, Loader2 } from 'lucide-react';
+import { useRef } from 'react';
+import { Download, FileCode, FileText, FolderOpen, Moon, RefreshCw, Settings2, Sun } from 'lucide-react';
 
 interface HeaderProps {
   title: string;
   onTitleChange: (title: string) => void;
-  isLoading: boolean;
-  isDarkMode: boolean;
-  toggleDarkMode: () => void;
-  toggleSidebar: () => void;
+  onOpen: () => void;
+  dark: boolean;
+  onTheme: () => void;
+  showSettings: boolean;
+  onSettings: () => void;
+  pending: boolean;
   onCompile: () => void;
-  onDownload: () => void;
-  onDownloadTyp: () => void;
-  onDownloadMd: () => void;
+  canDownload: boolean;
+  exporting: boolean;
+  onDownload: (format: 'pdf' | 'typ' | 'md') => void;
 }
 
-export function Header({
-  title,
-  onTitleChange,
-  isLoading,
-  isDarkMode,
-  toggleDarkMode,
-  toggleSidebar,
-  onCompile,
-  onDownload,
-  onDownloadTyp,
-  onDownloadMd
-}: HeaderProps) {
+export function Header(props: HeaderProps) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement | null>(null);
+  function closeMenu() {
+    if (menu.current?.open) menu.current.open = false;
+  }
+
   return (
-    <header className="h-14 border-b flex items-center justify-between px-4 bg-background z-20 shadow-sm">
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-black dark:bg-white rounded-md flex items-center justify-center shadow-inner">
-            <FileText className="text-white dark:text-black w-5 h-5" />
-          </div>
-          <span className="font-bold text-xl tracking-tight uppercase hidden sm:inline">Quoin</span>
-        </div>
-
-        <div className="h-6 w-px bg-border mx-1" />
-
-        <div className="relative group flex items-center">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            className="bg-transparent border-none focus:ring-0 text-sm font-medium px-2 py-1 rounded hover:bg-muted/50 transition-colors w-48 md:w-64 placeholder:italic"
-            placeholder="Untitled Document"
-          />
-          <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary scale-x-0 group-focus-within:scale-x-100 transition-transform origin-left rounded-full" />
-        </div>
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M17 16.5 20 20M7 5h7l4 4v8l-3 2H7l-2-2V7l2-2Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M9 10h5m-5 4h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg></span>
+        <span>Quoin</span>
       </div>
-
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onCompile}
-          disabled={isLoading}
-          className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-all shadow-sm"
-        >
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-          Compile
+      <div className="document-name">
+        <label htmlFor="document-title">Document</label>
+        <input id="document-title" value={props.title} onChange={(event) => props.onTitleChange(event.target.value)} placeholder="Untitled document" />
+      </div>
+      <div className="header-actions">
+        <button className="button quiet open-button" onClick={props.onOpen} title="Open Markdown" aria-label="Open Markdown"><FolderOpen size={17} /><span>Open</span></button>
+        <button className="button quiet settings-button" onClick={props.onSettings} aria-expanded={props.showSettings} aria-controls="customize" title="Customize" aria-label="Customize">
+          <Settings2 size={17} /><span>Customize</span>
         </button>
-        <button
-          onClick={onDownload}
-          title="Download PDF"
-          className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground"
-        >
-          <Download className="w-5 h-5" />
+        <button className="icon-button theme-button" onClick={props.onTheme} title={props.dark ? 'Light theme' : 'Dark theme'} aria-label={props.dark ? 'Light theme' : 'Dark theme'}>
+          {props.dark ? <Sun size={17} /> : <Moon size={17} />}
         </button>
-        <button
-          onClick={onDownloadTyp}
-          title="Export Typst Source"
-          className="flex items-center gap-1.5 px-2 py-1.5 hover:bg-muted rounded-md transition-colors text-muted-foreground text-[10px] font-bold uppercase tracking-wider"
-        >
-          <FileText className="w-4 h-4" />
-          .typ
+        <button className="button compile-button" onClick={props.onCompile} title="Compile PDF (Ctrl or ⌘ + Enter)" aria-label="Compile PDF">
+          <RefreshCw size={15} className={props.pending ? 'spin' : undefined} /><span>Compile</span>
         </button>
-        <button
-          onClick={onDownloadMd}
-          title="Download Markdown"
-          className="flex items-center gap-1.5 px-2 py-1.5 hover:bg-muted rounded-md transition-colors text-muted-foreground text-[10px] font-bold uppercase tracking-wider"
+        <details
+          className="export-menu" ref={menu}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu(); }}
+          onKeyDown={(event) => { if (event.key === 'Escape') { closeMenu(); summary.current?.focus(); } }}
         >
-          <FileText className="w-4 h-4" />
-          .md
-        </button>
-        <div className="w-px h-6 bg-border mx-2" />
-        <button
-          onClick={toggleDarkMode}
-          title={isDarkMode ? "Light Mode" : "Dark Mode"}
-          className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground"
-        >
-          {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </button>
-        <button
-          onClick={toggleSidebar}
-          title="Toggle Sidebar"
-          className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground"
-        >
-          <Settings className="w-5 h-5" />
-        </button>
+          <summary className="button primary" ref={(element) => { summary.current = element; }}><Download size={16} /> Export</summary>
+          <div className="menu-panel">
+            <button disabled={!props.canDownload} onClick={() => { closeMenu(); summary.current?.focus(); props.onDownload('pdf'); }}><FileText size={16} /><span>PDF document</span><small>.pdf</small></button>
+            <button onClick={() => { closeMenu(); summary.current?.focus(); props.onDownload('md'); }}><FileText size={16} /><span>Markdown</span><small>.md</small></button>
+            <button disabled={props.exporting} onClick={() => { closeMenu(); summary.current?.focus(); props.onDownload('typ'); }}><FileCode size={16} /><span>Typst source</span><small>.typ</small></button>
+            {!props.canDownload && <p>Compile the current draft to export PDF.</p>}
+          </div>
+        </details>
       </div>
     </header>
   );

@@ -13,10 +13,10 @@ jobs:
     strategy:
       matrix:
         platform:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             name: linux-x86_64
-          - os: macos-latest
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             name: macos-x86_64
           - os: macos-latest
@@ -33,12 +33,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Build Web Frontend
         run: |
           cd web
-          npm install
+          npm ci
           npm run build
 
       - name: Install Rust
@@ -47,7 +47,7 @@ jobs:
           targets: ${{ matrix.platform.target }}
 
       - name: Build Binary
-        run: cargo build --release --target ${{ matrix.platform.target }}
+        run: cargo build --locked --release --target ${{ matrix.platform.target }}
 
       - name: Package Binary (Unix)
         if: runner.os != 'Windows'
@@ -62,6 +62,40 @@ jobs:
           cd target/${{ matrix.platform.target }}/release
           7z a ../../../quoin-${{ matrix.platform.name }}.zip quoin.exe
         shell: pwsh
+
+      - name: Smoke Test Installer (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          bin="$RUNNER_TEMP/quoin test/bin"
+          pdf="$RUNNER_TEMP/quoin smoke.pdf"
+          sh scripts/install.sh --bin-dir "$bin" --archive "quoin-${{ matrix.platform.name }}.tar.gz"
+          PATH=/usr/bin:/bin "$bin/quoin" convert tests/samples/basic.md -o "$pdf"
+          test -s "$pdf"
+          sh scripts/install.sh --uninstall --bin-dir "$bin" --dry-run
+          test -x "$bin/quoin"
+          sh scripts/install.sh --uninstall --bin-dir "$bin" --yes
+          test ! -e "$bin/quoin" && test ! -e "$bin/.quoin-runtime" && test -s "$pdf"
+
+      - name: Smoke Test Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:RUNNER_TEMP 'quoin test\bin'
+          $pdf = Join-Path $env:RUNNER_TEMP 'quoin smoke.pdf'
+          ./scripts/install.ps1 -BinDir $bin -Archive 'quoin-windows-x86_64.zip'
+          $previousPath = $env:Path
+          try {
+            $env:Path = "$env:SystemRoot\System32"
+            & (Join-Path $bin 'quoin.exe') convert tests/samples/basic.md -o $pdf
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $pdf)) { throw 'Failed to render PDF' }
+          } finally {
+            $env:Path = $previousPath
+          }
+          ./scripts/install.ps1 -Uninstall -BinDir $bin -DryRun
+          if (-not (Test-Path -LiteralPath (Join-Path $bin 'quoin.exe'))) { throw 'Dry run removed Quoin' }
+          ./scripts/install.ps1 -Uninstall -BinDir $bin -Yes
+          if ((Test-Path -LiteralPath (Join-Path $bin 'quoin.exe')) -or (Test-Path -LiteralPath (Join-Path $bin '.quoin-runtime')) -or -not (Test-Path -LiteralPath $pdf)) { throw 'Unexpected uninstall result' }
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
@@ -85,6 +119,12 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: Add Installers and Release Checksums
+        run: |
+          cp scripts/install.sh scripts/install.ps1 artifacts/
+          cd artifacts
+          sha256sum quoin-*.tar.gz quoin-*.zip > SHA256SUMS
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
