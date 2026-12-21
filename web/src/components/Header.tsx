@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Download, FileCode, FileText, FolderOpen, PanelRight, Play, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, FileCode, FileText, FolderOpen, Moon, PanelLeft, PanelRight, Play, RefreshCw, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -7,6 +7,10 @@ interface HeaderProps {
   title: string;
   onTitleChange: (title: string) => void;
   onOpen: () => void;
+  showOutline: boolean;
+  onOutline: () => void;
+  dark: boolean;
+  onTheme: () => void;
   showSettings: boolean;
   onSettings: () => void;
   pending: boolean;
@@ -20,6 +24,17 @@ export function Header(props: HeaderProps) {
   return (
     <header className="topbar">
       <div className="document-name">
+        <span className="brand-mark" role="img" aria-label="Quoin" title="Quoin">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M17 16.5 20 20M7 5h7l4 4v8l-3 2H7l-2-2V7l2-2Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            <path d="M9 10h5m-5 4h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </span>
+        <Button size="icon-sm" variant={props.showOutline ? 'secondary' : 'ghost'} onClick={props.onOutline}
+          aria-expanded={props.showOutline} aria-controls={props.showOutline ? 'outline-panel' : undefined}
+          aria-label="Outline" title="Document outline">
+          <PanelLeft aria-hidden />
+        </Button>
         <span className="document-crumb">Workspace</span>
         <ChevronRight size={13} className="text-muted-foreground/60" aria-hidden />
         <label className="sr-only" htmlFor="document-title">Document</label>
@@ -49,6 +64,10 @@ export function Header(props: HeaderProps) {
           {props.pending ? <RefreshCw className="spin" aria-hidden /> : <Play aria-hidden />} Compile
         </Button>
         <span className="tool-divider" aria-hidden />
+        <Button variant="ghost" size="icon-sm" onClick={props.onTheme}
+          title={props.dark ? 'Light theme' : 'Dark theme'} aria-label={props.dark ? 'Light theme' : 'Dark theme'}>
+          {props.dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
+        </Button>
         <Button size="icon-sm" variant={props.showSettings ? 'secondary' : 'ghost'} onClick={props.onSettings}
           aria-expanded={props.showSettings} aria-controls={props.showSettings ? 'customize' : undefined} title="Customize" aria-label="Customize">
           <PanelRight aria-hidden />

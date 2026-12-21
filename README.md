@@ -7,7 +7,7 @@ Quoin is a document engine that turns Markdown files into professional PDFs. It 
 *   **Pandoc & Typst Wrapper**: Combines the document conversion of Pandoc with the modern layout engine of Typst.
 *   **Layout Presets**: Quick options for document density (ultra-dense, dense, standard, or comfort).
 *   **Styling**: Support for LaTeX-style fonts (New Computer Modern), section numbering, two-column layouts, etc.
-*   **Document Studio**: Write with syntax highlighting, a formatting toolbar, search and replace, and a navigable outline. Open local Markdown files and preview PDFs with page and zoom controls.
+*   **Document Studio**: Write and edit Markdown with GFM and YAML front matter highlighting, a formatting toolbar, keyboard shortcuts, find and replace, and a navigable outline. Open local Markdown files and preview PDFs with page and zoom controls.
 *   **Customization**: Adjust paper size, margins, type size, and document structure. Choose light or dark mode, text size, line wrapping, and live or manual compilation.
 *   **Flexible**: Export directly to PDF or get the intermediate Typst source code.
 
@@ -78,6 +78,8 @@ Install [Rust](https://www.rust-lang.org/) and [Bun](https://bun.sh/) to build Q
     The binary will be at `target/release/quoin`.
 
 For development, `just dev` builds the frontend and starts the local Rust server. Run `just frontend` in a second terminal for hot reload at <http://localhost:5173>; it sends API requests to the Rust server at port 3232.
+
+Run `bun test` in `web/` to check the Markdown formatting commands.
 
 ## Usage
 

@@ -28,7 +28,8 @@ function PdfPage({ document, page, zoom, available }: { document: PDFDocumentPro
     void document.getPage(page).then(async (pdfPage) => {
       if (cancelled) return;
       const baseWidth = pdfPage.getViewport({ scale: 1 }).width;
-      const viewport = pdfPage.getViewport({ scale: zoom ?? Math.min(1.3, Math.max(0.2, (available - 40) / baseWidth)) });
+      const fit = Math.min(1.3, Math.max(0.2, (available - 40) / baseWidth));
+      const viewport = pdfPage.getViewport({ scale: fit * (zoom ?? 1) });
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.ceil(viewport.width * pixelRatio);
       canvas.height = Math.ceil(viewport.height * pixelRatio);

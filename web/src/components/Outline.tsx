@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { markdownLanguage } from '@codemirror/lang-markdown';
 import { Hash, ListTree, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { markdownSource } from '@/editor/markdown';
 
 export function Outline({ value, cursor, onJump, onClose }: {
   value: string;
@@ -11,7 +11,7 @@ export function Outline({ value, cursor, onJump, onClose }: {
 }) {
   const headings = useMemo(() => {
     const entries: { offset: number; depth: number; label: string }[] = [];
-    markdownLanguage.parser.parse(value).iterate({
+    markdownSource.language.parser.parse(value).iterate({
       enter({ name, from, to }) {
         const match = /^(ATX|Setext)Heading([1-6])$/.exec(name);
         if (!match) return;

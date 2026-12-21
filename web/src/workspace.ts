@@ -28,11 +28,12 @@ export const densities = {
 export interface EditorSettings {
   wrap: boolean;
   lineNumbers: boolean;
+  spellcheck: boolean;
   fontSize: number;
   live: boolean;
 }
 
-export const defaultEditor: EditorSettings = { wrap: true, lineNumbers: true, fontSize: 14, live: true };
+export const defaultEditor: EditorSettings = { wrap: true, lineNumbers: true, spellcheck: false, fontSize: 14, live: true };
 
 export const starter = `# The shape of an idea
 

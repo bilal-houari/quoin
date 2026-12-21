@@ -115,6 +115,7 @@ export function Sidebar({ style, onStyle, editor, onEditor, onClose }: SidebarPr
           <Toggle label="Live PDF preview" checked={editor.live} onChange={(live) => onEditor({ ...editor, live })} />
           <Toggle label="Wrap long lines" checked={editor.wrap} onChange={(wrap) => onEditor({ ...editor, wrap })} />
           <Toggle label="Line numbers" checked={editor.lineNumbers} onChange={(lineNumbers) => onEditor({ ...editor, lineNumbers })} />
+          <Toggle label="Spell check" checked={editor.spellcheck} onChange={(spellcheck) => onEditor({ ...editor, spellcheck })} />
           <label className="field"><span>Editor text size</span>
             <select value={editor.fontSize} onChange={(event) => onEditor({ ...editor, fontSize: Number(event.target.value) })}>
               {[12, 14, 16, 18, 20].map((size) => <option key={size} value={size}>{size} px</option>)}

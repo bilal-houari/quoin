@@ -39,6 +39,7 @@ jobs:
         working-directory: web
         run: |
           bun install --frozen-lockfile
+          bun test
           bun run build
 
       - name: Install Rust

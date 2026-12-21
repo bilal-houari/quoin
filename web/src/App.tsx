@@ -6,7 +6,6 @@ import { Editor, type EditorHandle } from './components/Editor';
 import { Previewer } from './components/Previewer';
 import { Sidebar } from './components/Sidebar';
 import { Outline } from './components/Outline';
-import { WorkspaceRail } from './components/WorkspaceRail';
 import { Button } from '@/components/ui/button';
 import { defaultEditor, defaultStyle, downloadBlob, readLocal, readSettings, starter } from './workspace';
 
@@ -25,7 +24,7 @@ export default function App() {
     return theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [showSettings, setShowSettings] = useState(() => !window.matchMedia(compact).matches);
-  const [showOutline, setShowOutline] = useState(() => window.matchMedia('(min-width: 1280px)').matches);
+  const [showOutline, setShowOutline] = useState(false);
   const [panel, setPanel] = useState<'editor' | 'preview'>('editor');
   const [split, setSplit] = useState(50);
   const [cursor, setCursor] = useState(0);
@@ -122,13 +121,13 @@ export default function App() {
         event.currentTarget.value = '';
         if (file) void openMarkdown(file);
       }} />
-      <WorkspaceRail outline={showOutline} onOutline={() => {
-        if (!showOutline && window.matchMedia(compact).matches) setShowSettings(false);
-        setShowOutline(!showOutline);
-      }} dark={dark} onTheme={() => setDark(!dark)} />
       <div className="main-shell">
         <Header
           title={title} onTitleChange={setTitle} onOpen={() => fileInput.current?.click()}
+          dark={dark} onTheme={() => setDark(!dark)} showOutline={showOutline} onOutline={() => {
+            if (!showOutline && window.matchMedia(compact).matches) setShowSettings(false);
+            setShowOutline(!showOutline);
+          }}
           showSettings={showSettings} onSettings={() => {
             if (!showSettings && window.matchMedia(compact).matches) setShowOutline(false);
             setShowSettings(!showSettings);
