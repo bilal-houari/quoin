@@ -8,6 +8,18 @@ The frontend now builds with Bun and Vite 8. For local development, run `just de
 
 ## Native installation
 
-Download `install.sh` (Linux or macOS) or `install.ps1` (Windows) from this release. Run `sh install.sh` or `.\install.ps1`. The installer sets up private copies of Pandoc 3.8.3 and Typst 0.14.2 alongside Quoin without changing system packages or `PATH`. The binary assets and checksums are published separately.
+**Linux and macOS:**
 
-Start Quoin with `quoin server` and open <http://127.0.0.1:3232>. Stop the server and rerun the installer to update. To review what an uninstall removes, run `sh install.sh --uninstall --dry-run` or `.\install.ps1 -Uninstall -DryRun`. Uninstall preserves documents, exports, and browser drafts.
+```sh
+curl -fsSL https://github.com/bilal-houari/quoin/releases/latest/download/install.sh | bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://github.com/bilal-houari/quoin/releases/latest/download/install.ps1 | iex
+```
+
+The installer sets up private copies of Pandoc 3.8.3 and Typst 0.14.2 alongside Quoin without changing system packages or `PATH`. The binaries and checksums are also available below.
+
+Start Quoin with `quoin server` and open <http://127.0.0.1:3232>. Stop the server and rerun the same command to update. To review what an uninstall removes, download the installer and run `sh install.sh --uninstall --dry-run` or `.\install.ps1 -Uninstall -DryRun`. Uninstall preserves documents, exports, and browser drafts.

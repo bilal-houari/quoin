@@ -13,29 +13,29 @@ Quoin is a document engine that turns Markdown files into professional PDFs. It 
 
 ## Native Install
 
-Download the installer from a [Quoin release](https://github.com/bilal-houari/quoin/releases) that includes `install.sh`, `install.ps1`, and `SHA256SUMS`.
+Run one command to install the [latest release](https://github.com/bilal-houari/quoin/releases/latest).
 
 **Linux (x86-64, glibc 2.35+) and macOS (Intel and Apple Silicon):**
 
 ```sh
-sh install.sh
+curl -fsSL https://github.com/bilal-houari/quoin/releases/latest/download/install.sh | bash
 ```
 
 **Windows (x64):**
 
 ```powershell
-.\install.ps1
+irm https://github.com/bilal-houari/quoin/releases/latest/download/install.ps1 | iex
 ```
 
 The installer sets up Quoin per user alongside private copies of **Pandoc 3.8.3** and **Typst 0.14.2**. It verifies the downloads and does not need Python, Rust, Node.js, or system-wide copies of either engine. It never modifies your `PATH`. If `quoin` is not already on your `PATH`, use the full path reported by the installer: `~/.local/bin/quoin` on Linux and macOS or `%LOCALAPPDATA%\Quoin\bin\quoin.exe` on Windows.
 
 Run `quoin server` and open <http://127.0.0.1:3232>. The editor saves its current draft and settings in that browser. Export Markdown to keep a separate copy of your source.
 
-To update, stop the editor server and rerun the current release's installer in the same location. Use `--bin-dir DIR` (`-BinDir DIR` on Windows) for a custom location, or `--archive FILE` (`-Archive FILE`) to install a local Quoin release archive. A local archive still downloads the pinned rendering engines.
+To update, stop the editor server and rerun the same command. If you installed to a custom location, reuse it when updating. For custom options, download `install.sh` or `install.ps1` from the release and run it as a file. Use `--bin-dir DIR` (`-BinDir DIR` on Windows) for a custom location, or `--archive FILE` (`-Archive FILE`) to install a local Quoin release archive. A local archive still downloads the pinned rendering engines.
 
 ### Uninstall
 
-Stop the server, then use the same installer script to review and remove the managed installation. Use the same `--bin-dir` or `-BinDir` if you changed it at install time.
+Stop the server, then download and run the same installer script as a file to review and remove the managed installation. Use the same `--bin-dir` or `-BinDir` if you changed it at install time.
 
 ```sh
 sh install.sh --uninstall --dry-run
